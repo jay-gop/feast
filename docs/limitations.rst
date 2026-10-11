@@ -17,7 +17,8 @@ These limitations remain open in the current development version.
   exceeds both 1/4 and three standard errors. The check is statistical,
   so a missed eigenvalue can go undetected (more probes make that less
   likely), and an eigenvalue just outside the contour also triggers it.
-  See :mod:`feast.count` for definitions and references.
+  It is a stochastic trace estimate [Hut1989]_, [DPS2016]_; see
+  :mod:`feast.count` for definitions.
 * **Rank tolerances require judgment.** Hermitian and right-only modes
   discard filtered directions with singular values at or below
   ``rank_tol`` times the largest; biorthogonal mode applies ``eta_tol``

@@ -79,7 +79,9 @@ and span dimensions. Passing ``count_probes=16`` adds a completeness
 check: ``result.count_estimate.unexplained`` estimates the filter weight
 of eigenvalues FEAST did not return, near 0 when nothing was missed and
 about 1 per missed eigenvalue, and a warning is logged when it is
-clearly above its noise level (:mod:`feast.count` explains the numbers).
+clearly above its noise level (:mod:`feast.count` explains the numbers;
+the method is stochastic trace estimation [Hut1989]_ of the filter, as in
+[DPS2016]_).
 See :doc:`limitations` for currently known failure cases. Returned pairs
 always satisfy the contour's membership predicate,
 including when the iteration limit is reached. Empty results are

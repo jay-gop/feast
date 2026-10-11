@@ -150,7 +150,10 @@ whenever the run did not converge.
 :func:`~feast.count.estimate_eigenvalue_count` with the same filter and
 an independent random stream, giving the *unexplained filter weight*
 :math:`\sum f(\lambda)` over eigenvalues not returned (see
-:mod:`feast.count`). It is stored in ``result.count_estimate``, and a
+:mod:`feast.count`). It is a Hutchinson trace estimate [Hut1989]_ of
+the filter, as in the eigenvalue counts of [DPS2016]_, with the
+contribution of the returned eigenvalues subtracted exactly as a
+control variate (compare the deflation in [MMMW2021]_). It is stored in ``result.count_estimate``, and a
 warning is logged when it suggests missing eigenvalues.
 
 **[E3] Return** :class:`~feast.driver.FeastResult` with

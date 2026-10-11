@@ -68,9 +68,9 @@ undetected; more probes make that less likely.
 
 .. rubric:: Method
 
-The trace is estimated without forming P, by Hutchinson's method [1]_:
+The trace is estimated without forming P, by Hutchinson's method [Hut1989]_:
 trace(P) = E[dᴴ P d] / c for random probe vectors d with E[d dᴴ] = c I;
-see [2]_ for an analysis of its accuracy and [3]_ for its use in
+see [AT2011]_ for an analysis of its accuracy and [DPS2016]_ for its use in
 counting eigenvalues with FEAST's filters. Spans only generate random
 vectors with entries uniform on [0, 1), whose mean is not zero, so each
 probe is the difference of two independent random vectors: its entries
@@ -87,7 +87,7 @@ for the unexplained weight, whatever left vectors are used; accurate
 ones make the samples nearly zero when nothing is missing, so a missed
 eigenvalue stands out against very little noise. Subtracting a known
 part before applying Hutchinson's estimator is the same idea as the
-deflation step of Hutch++ [4]_.
+deflation step of Hutch++ [MMMW2021]_.
 
 The estimate costs one projector application to ``nprobes`` vectors,
 reusing any factorizations the resolvent has cached. It requires spans
@@ -97,20 +97,16 @@ with a ``dot`` method returning Euclidean coefficient inner products
 
 .. rubric:: References
 
-.. [1] M. F. Hutchinson, "A stochastic estimator of the trace of the
-   influence matrix for Laplacian smoothing splines", *Communications
-   in Statistics - Simulation and Computation* 18(3):1059-1076, 1989.
-   doi:10.1080/03610918908812806
-.. [2] H. Avron and S. Toledo, "Randomized algorithms for estimating
-   the trace of an implicit symmetric positive semi-definite matrix",
-   *Journal of the ACM* 58(2), Article 8, 2011.
-   doi:10.1145/1944345.1944349
-.. [3] E. Di Napoli, E. Polizzi and Y. Saad, "Efficient estimation of
-   eigenvalue counts in an interval", *Numerical Linear Algebra with
-   Applications* 23(4):674-692, 2016. doi:10.1002/nla.2048
-.. [4] R. A. Meyer, C. Musco, C. Musco and D. P. Woodruff, "Hutch++:
-   optimal stochastic trace estimation", Symposium on Simplicity in
-   Algorithms (SOSA), SIAM, 2021. arXiv:2010.09649
+Full entries are on the :doc:`/references` page:
+
+- Hut1989: M. F. Hutchinson, Comm. Statist. Simulation Comput.
+  18(3):1059–1076, 1989, doi:10.1080/03610918908812806.
+- AT2011: H. Avron and S. Toledo, J. ACM 58(2), Article 8, 2011,
+  doi:10.1145/1944345.1944349.
+- DPS2016: E. Di Napoli, E. Polizzi and Y. Saad, Numer. Linear Algebra
+  Appl. 23(4):674–692, 2016, doi:10.1002/nla.2048.
+- MMMW2021: R. A. Meyer, C. Musco, C. Musco and D. P. Woodruff,
+  Hutch++, SOSA 2021, pp. 142–155, doi:10.1137/1.9781611976496.16.
 """
 
 from __future__ import annotations
