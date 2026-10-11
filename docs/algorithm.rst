@@ -190,7 +190,7 @@ or about :math:`N/2` with ``reduce_sym="real"`` and a real :math:`Y`
   :math:`\sigma_1 \ge \dots \ge \sigma_{m_0}`. These are the singular
   values of :math:`Q` itself, obtained without forming :math:`Q^HQ`.
 * Keep the :math:`r` directions with
-  :math:`\sigma_i > \texttt{rank_tol}\cdot\sigma_1` and set
+  :math:`\sigma_i >` ``rank_tol`` :math:`\cdot\,\sigma_1` and set
   :math:`Q \leftarrow Q_0 U_{:,1:r}`, which is orthonormal. If
   :math:`r = 0`, :math:`Q` becomes empty.
 * Record ``history.basis_singular_values`` :math:`\leftarrow
@@ -280,7 +280,7 @@ column pair, all with the same :math:`N` factorizations (about
   log "invalid B-Gram matrix" and abandon the attempt. Nothing is
   recorded.
 * Otherwise keep the :math:`r` directions with
-  :math:`s_i > \texttt{eta_tol}\cdot s_1` and cut the rest.
+  :math:`s_i >` ``eta_tol`` :math:`\cdot\, s_1` and cut the rest.
   Record ``history.gram_singular_values`` :math:`\leftarrow
   (s_1,\dots,s_m)` and ``history.retained_ranks`` :math:`\leftarrow
   (m, r)`. When something is cut, the log shows "Kernel cleaning" with
@@ -431,7 +431,7 @@ full rank, :math:`G = \tilde Q^H B Q` can be singular or nearly so:
 
 Keeping such directions would make :math:`\hat B` singular and create
 spurious or infinite Ritz values. [B4] removes the directions with
-:math:`s_i \le \texttt{eta_tol}\cdot s_1` and rescales the rest so
+:math:`s_i \le` ``eta_tol`` :math:`\cdot\, s_1` and rescales the rest so
 :math:`\hat B \approx I`. The kept directions are scaled by
 :math:`s_i^{-1/2}`, so kept directions with small :math:`s_i` are
 amplified. A pairing of two directions that are each of relative size
