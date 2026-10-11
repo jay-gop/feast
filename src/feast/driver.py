@@ -26,7 +26,9 @@ treatment:
   applications.
 
 Subspace decisions (SVD cuts, convergence, refresh) are made from small
-m×m matrices supplied by the backend. Related tools: the completeness
+m×m matrices supplied by the backend. The steps are written out in
+:doc:`/algorithm`; comments such as ``# [H4]`` below mark where each
+step is implemented. Related tools: the completeness
 check in :mod:`feast.count`, the eigenspace error estimator in
 :mod:`feast.estimator`, contour splitting in :mod:`feast.zoom`, and
 direct projector application with
@@ -356,6 +358,7 @@ def feast(
     Convergence does not certify that every enclosed eigenvalue was
     found; use ``count_probes`` and see :doc:`/limitations`.
     """
+    # [S1] validate arguments
     if mode not in _MODES:
         raise ValueError(f"mode must be one of {_MODES}")
     if reduce_sym and mode != "hermitian":
@@ -366,6 +369,7 @@ def feast(
         nrestarts = 1
     if count_probes < 0:
         raise ValueError("count_probes must be nonnegative")
+    # [S2] random stream and filter
     rng = np.random.default_rng(seed)
     if reduce_sym:
         projector = SymmetryReducedProjector(resolvent, contour)
@@ -419,6 +423,7 @@ def feast(
                 log.debug("    w = %s", contour.w)
                 continue
             log.info("  %s = %s  — %s", name, value, description)
+    # [S3] left span (biorth only)
     if biorth and yl is None:
         # independent random left span, built via Span protocol only
         m = y.dim
@@ -428,6 +433,7 @@ def feast(
     if not biorth:
         yl = None
 
+    # [S4] initialize
     history = FeastHistory()
     saved_lam = np.array([], dtype=complex)
     saved_y = None
@@ -435,6 +441,7 @@ def feast(
     converged = False
     total_iterations = 0
 
+    # [H1] [R1] [B1] attempt loop; restarts augment the spans
     for restart in range(nrestarts):
         if restart > 0:
             log.info("FEAST restart %d: augmenting span", restart)
@@ -442,13 +449,16 @@ def feast(
         refreshes_left = nrefresh
         lam0 = np.array([], dtype=complex)
 
+        # [H2] [R2] [B2] iteration loop
         for it in range(1, niterations + 1):
             total_iterations += 1
             log.info("FEAST iteration %d with %d vectors", it, y.dim)
 
+            # [H3] [R3] [B3] filter
             qr = projector.apply(y)
             ql = projector.apply_adj(yl) if biorth else None
 
+            # [B4] rank decision: SVD of the B-Gram matrix, eta_tol
             if biorth and qr.dim:
                 analysis = analyze_gram(resolvent.gram(ql, qr),
                                         eta_tol=eta_tol)
@@ -472,6 +482,7 @@ def feast(
                 else:
                     log.warning("  invalid B-Gram matrix; restarting")
                     break
+            # [H4] [R4] rank decision: QR + SVD of the basis, rank_tol
             elif not biorth:
                 try:
                     before = qr.dim
@@ -497,6 +508,7 @@ def feast(
                     )
                     break
 
+            # [H5] [R5] [B5] empty span: refresh or abandon the attempt
             if qr.dim == 0:
                 if refreshes_left > 0 and it < niterations:
                     count = max(expected_dim or y.dim, 1)
@@ -508,7 +520,9 @@ def feast(
                 log.warning("  no usable directions; restarting")
                 break
 
+            # [H6] [R6] [B6] reduced matrices
             h_a, h_b = resolvent.rayleigh(ql if biorth else qr, qr)
+            # [H7] [R7] [B7] reduced eigenproblem (see _small_eig)
             try:
                 lam, wl, wr = _small_eig(h_a, h_b, mode)
                 if not np.all(np.isfinite(lam)):
@@ -517,6 +531,7 @@ def feast(
                 log.warning("  small eigensolve failed (%s); restarting", exc)
                 break
 
+            # [H8] [R8] [B8] Ritz vectors become the working span
             qr.rotate(wr)
             if biorth:
                 ql.rotate(wl)
@@ -524,10 +539,13 @@ def feast(
             if biorth:
                 yl = ql
 
+            # [H9] [R9] [B9] Procedure U
+            # [U1] record
             history.ritz_values.append(lam.copy())
             if report_residuals:
                 res = resolvent.residual(lam, y, yl)
                 history.residuals.append(res)
+            # [U2] select in-contour pairs and save them
             inside = contour.within(lam)
             cut = [k for k in range(len(lam)) if not inside[k]]
             saved_lam, saved_y, saved_yl = lam[inside].copy(), y, yl
@@ -538,6 +556,7 @@ def feast(
                     saved_yl = yl.copy()
                     saved_yl.remove(cut)
 
+            # [U3] distance to the previous in-contour set
             dist = _hausdorff(saved_lam, lam0, contour.scale)
             same_count = len(saved_lam) == len(lam0)
             history.hausdorff.append(dist)
@@ -576,6 +595,7 @@ def feast(
             else:
                 log.info("  In-contour relative Hausdorff: %.3e", dist)
 
+            # [U4] periodic pruning of exterior Ritz vectors
             keep_enough = (expected_dim is None
                            or len(saved_lam) >= expected_dim)
             if check_contour and it % check_contour == 0:
@@ -583,6 +603,7 @@ def feast(
                     log.info("  Removing out-of-contour Ritz values %s", cut)
                     y, yl = saved_y, saved_yl
 
+            # [U5] replenish to expected_dim
             if expected_dim is not None and y.dim < expected_dim:
                 if refreshes_left > 0 and it < niterations:
                     d = expected_dim - y.dim
@@ -594,10 +615,12 @@ def feast(
                 log.warning("  requested span dimension was not recovered")
                 break
 
+            # [U6] advance
             lam0 = saved_lam
             if y.dim == 0:
                 log.warning("  no candidates left; restarting")
                 break
+            # [U7] convergence test
             if keep_enough and same_count and dist < stop_tol:
                 log.info("FEAST converged: Hausdorff %.3e", dist)
                 converged = True
@@ -609,6 +632,7 @@ def feast(
     if not converged:
         log.warning("FEAST did not converge in %d restart(s)", nrestarts)
 
+    # [E1] empty result if no reduced solve succeeded
     if saved_y is None:
         saved_y = y.copy()
         saved_y.remove(list(range(saved_y.dim)))
@@ -616,6 +640,7 @@ def feast(
             saved_yl = yl.copy()
             saved_yl.remove(list(range(saved_yl.dim)))
 
+    # [E2] completeness check
     count_est = None
     if count_probes:
         count_est = estimate_eigenvalue_count(
@@ -633,6 +658,7 @@ def feast(
                 len(saved_lam),
             )
 
+    # [E3] return
     result = FeastResult(
         eigenvalues=saved_lam,
         right=saved_y,

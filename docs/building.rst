@@ -61,6 +61,21 @@ the source tree, for example ``PYTHONPATH="src:$PYTHONPATH"`` on a POSIX
 shell. Replacing it can hide the installation or mix incompatible native
 libraries.
 
+The algorithm page
+------------------------
+
+:doc:`algorithm` describes the driver step by step. Each step has a
+label such as ``[H4]``, and the code carrying it out in
+``src/feast/driver.py`` has a comment with the same label, for example
+``# [H4] [R4] rank decision``. When the driver changes, update the
+description in ``docs/algorithm.rst`` and keep the labels matched: add a
+label to both places for a new step, and remove it from both for a
+deleted one. ``tests/test_algorithm_doc.py`` compares the two label
+sets. Its failure message says "DOCUMENTATION OUT OF SYNC": the solver
+is not broken, the page is out of date. The test checks labels only, so
+a changed step that keeps its label still needs its text revised by
+hand.
+
 Automation
 ----------------
 

@@ -8,8 +8,13 @@ Use Python 3.10 or later. From the repository root::
 
     python -m pip install -e .
 
-For finite element computations, use an environment in which NGSolve
-already imports successfully, or install the optional dependency::
+This installs only NumPy and SciPy, which is all the core solver and the
+NumPy/SciPy backend (``feast.backends.numpy_backend``) need. The NGSolve
+backend (``feast.backends.ngsolve``) ships with the package but NGSolve
+itself is not installed by default; nothing in ``feast`` imports it unless
+you import that backend. For finite element computations, use an
+environment in which NGSolve already imports successfully, or install the
+optional dependency::
 
     python -m pip install -e '.[ngsolve]'
 
