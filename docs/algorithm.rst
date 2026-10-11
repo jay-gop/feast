@@ -102,17 +102,35 @@ later succeeds.
 Setup and finish (all modes)
 ----------------------------------
 
-**[S1] Validate.** Reject an unknown ``mode``, ``reduce_sym=True``
-outside Hermitian mode, ``rank_tol`` outside :math:`(0,1)`, and negative
+**[S1] Validate.** Reject an unknown ``mode``, a ``reduce_sym`` other
+than ``False``, ``True``, ``"real"`` or ``"hermitian"`` (``True`` means
+``"real"``), ``rank_tol`` outside :math:`(0,1)`, and negative
 ``count_probes``. Treat ``nrestarts`` :math:`\le 0` as 1.
 
 **[S2] Random stream and filter.** Create the random generator from
 ``seed``. It supplies all refresh, restart and default left vectors.
-Build the filter: with ``reduce_sym=True``,
-:class:`~feast.projector.SymmetryReducedProjector` (one factorization
-per conjugate node pair, using
-:math:`K(\bar z)^{-1} B y = \overline{K(z)^{-1} B \bar y}` for a real
-pencil); otherwise :class:`~feast.projector.SpectralProjectorApprox`.
+Build the filter: with ``reduce_sym`` set,
+:class:`~feast.projector.SymmetryReducedProjector`, which factorizes
+only one node :math:`z` of each conjugate pair and obtains the solves
+at :math:`\bar z` from that factorization; otherwise
+:class:`~feast.projector.SpectralProjectorApprox`. For ``"real"`` (real
+:math:`A, B`) it uses
+:math:`K(\bar z)^{-1} B y = \overline{K(z)^{-1} B \bar y}` and the
+same identity for the left resolvent; for ``"hermitian"``
+(:math:`A = A^H`, :math:`B = B^H`) it uses :math:`K(\bar z) = K(z)^H`,
+so the solve at :math:`\bar z` is the adjoint solve at :math:`z`. The
+pencil property is not checked. The number of shifted solves is
+unchanged, except that for ``"real"`` and a real span (``is_real()``)
+one solve at :math:`z` serves both nodes, since :math:`\bar y = y`.
+
+The contour requirement is checked when the projector is built: the
+node set must be closed under conjugation (relative tolerance
+:math:`10^{-14}` of the largest :math:`|z|`, else ``ValueError``).
+Nodes on the real axis are allowed and are factorized once each.
+Weights are unrestricted; each node keeps its own, so the filter is
+that of the full quadrature. Weights that are conjugate-symmetric to a
+relative :math:`10^{-14}` are made exactly so, so that a real span
+filters to an exactly real span.
 
 **[S3] Left span** (biorth only). If ``yl`` is given it must have
 :math:`\dim \tilde Y = \dim Y`. If not, :math:`\tilde Y` is
@@ -156,8 +174,10 @@ budget to ``nrefresh`` and the previous in-contour set
 **[H2] Iteration loop.** For ``it`` :math:`= 1,\dots,` ``niterations``,
 count one iteration and do [H3]–[H9].
 
-**[H3] Filter.** :math:`Q = P\,Y` (:math:`N` shifted solves per column,
-or about :math:`N/2` with ``reduce_sym``). :math:`\dim Q = \dim Y = m`.
+**[H3] Filter.** :math:`Q = P\,Y`: :math:`N` factorizations, or about
+:math:`N/2` with ``reduce_sym``; :math:`N` shifted solves per column,
+or about :math:`N/2` with ``reduce_sym="real"`` and a real :math:`Y`
+(see [S2]). :math:`\dim Q = \dim Y = m`.
 
 **[H4] Rank decision: QR + SVD of the filtered basis**
 (:func:`~feast.subspace.orthonormalize`).
@@ -194,7 +214,9 @@ Otherwise abandon the attempt.
 :math:`r\times r`.
 
 **[H7] Reduced eigenproblem.** Solve :math:`\hat A W = \hat B W \Lambda`
-with ``scipy.linalg.eigh``, which requires :math:`\hat A` Hermitian and
+with ``scipy.linalg.eigh`` (on the real parts when :math:`\hat A` and
+:math:`\hat B` have zero imaginary parts, so that a real :math:`Q`
+gives real Ritz vectors), which requires :math:`\hat A` Hermitian and
 :math:`\hat B` Hermitian positive definite, and returns
 :math:`W^H \hat B W = I`. If it raises (for example :math:`\hat B` not
 positive definite) or any Ritz value is not finite, log "small
@@ -213,7 +235,7 @@ For non-Hermitian pencils when only right eigenvectors are wanted.
 Identical to Algorithm H except at [R7] and [R8].
 
 **[R1]**–**[R6]** As [H1]–[H6]: attempt loop, iteration loop, filter
-:math:`Q = PY` (``reduce_sym`` is not allowed), the QR + SVD rank
+:math:`Q = PY`, the QR + SVD rank
 decision with ``rank_tol`` (same records in ``history``), empty-span
 handling, and :math:`\hat A = Q^HAQ`, :math:`\hat B = Q^HBQ`.
 
@@ -233,7 +255,8 @@ Algorithm B: ``mode="biorth"``
 
 For non-Hermitian pencils, iterating a right span :math:`Y` and a left
 span :math:`\tilde Y` together. Left Ritz vectors give two-sided
-Rayleigh quotients and are returned in ``result.left``.
+Rayleigh quotients and are returned in ``result.left``. The scheme is
+motivated by the non-Hermitian FEAST of [KPT2016]_.
 
 **[B1] Attempt loop.** As [H1]; restarts append the same number of
 random vectors to :math:`Y` and to :math:`\tilde Y`.
@@ -242,7 +265,8 @@ random vectors to :math:`Y` and to :math:`\tilde Y`.
 
 **[B3] Filter both spans.** :math:`Q = P\,Y`,
 :math:`\tilde Q = \tilde P\,\tilde Y`. :math:`2N` shifted solves per
-column pair; ``reduce_sym`` is not available.
+column pair, all with the same :math:`N` factorizations (about
+:math:`N/2` with ``reduce_sym``).
 
 **[B4] Rank decision: SVD of the B-Gram matrix**
 (:func:`~feast.subspace.analyze_gram`,
@@ -264,7 +288,10 @@ column pair; ``reduce_sym`` is not available.
 * Rotate :math:`\tilde Q\leftarrow \tilde Q U`, :math:`Q\leftarrow QV`,
   which makes :math:`\tilde Q^H B Q = S` exactly diagonal; scale kept
   column :math:`i` of both by :math:`s_i^{-1/2}`; remove the cut
-  columns. Now :math:`\tilde Q^H B Q \approx I_r`.
+  columns. Now :math:`\tilde Q^H B Q \approx I_r`. This is a
+  B-biorthonormalization of the two spans with a rank cut, as in
+  [KPT2016]_ (Sections 3.5 and 3.6), which bases both on an
+  eigendecomposition of :math:`\tilde Q^H B Q` instead of an SVD.
 
 The spans are *not* orthonormalized individually and ``rank_tol`` is
 not used. See `Rank decisions`_.

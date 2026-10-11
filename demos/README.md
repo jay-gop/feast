@@ -13,7 +13,7 @@ suite (`tests/test_demos.py`).
 | `core/04_contours.py` | Circle, ellipse and a custom rectangle; filter values | numpy, scipy |
 | `core/05_diagnostics.py` | Logging levels, `result.history`, checking results, nonconvergence | numpy, scipy |
 | `core/06_projector.py` | `SpectralProjectorApprox` applied directly; `P = V f(Λ) V⁻¹`; `apply` vs `apply_adj` on a non-normal matrix | numpy, scipy |
-| `core/07_symmetry.py` | `reduce_sym=True` halves the factorizations | numpy, scipy |
+| `core/07_symmetry.py` | `reduce_sym="real"` and `"hermitian"` halve the factorizations | numpy, scipy |
 | `core/08_zoom.py` | Splitting one contour into one per eigenvalue group | numpy, scipy |
 | `core/09_polynomial.py` | Quadratic eigenproblem with `MatrixPolyResolvent` | numpy, scipy |
 | `ngsolve/01_dirichlet_square.py` | Finite element pencil, degenerate eigenvalues | ngsolve |

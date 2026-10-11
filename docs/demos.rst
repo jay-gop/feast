@@ -79,8 +79,9 @@ vectors, ``Pᴴ``) give different results.
 Symmetry reduction
 ^^^^^^^^^^^^^^^^^^^^^^
 
-``reduce_sym=True`` for a real pencil: the same eigenvalues with half
-the factorizations.
+``reduce_sym="real"`` for a real pencil and ``reduce_sym="hermitian"``
+for a complex Hermitian one: the same eigenvalues with half the
+factorizations.
 
 .. literalinclude:: ../demos/core/07_symmetry.py
    :language: python

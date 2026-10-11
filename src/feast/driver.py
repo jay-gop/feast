@@ -187,6 +187,11 @@ def _hausdorff(lam: np.ndarray, lam0: np.ndarray, scale: float) -> float:
 def _small_eig(h_a, h_b, mode):
     """Solve the reduced Rayleigh–Ritz problem; return (lam, wl, wr)."""
     if mode == "hermitian":
+        if not (np.iscomplexobj(h_a) and h_a.imag.any()
+                or np.iscomplexobj(h_b) and h_b.imag.any()):
+            # real reduced matrices (real span, real pencil): real Ritz
+            # vectors keep the span real, see SymmetryReducedProjector
+            h_a, h_b = np.real(h_a), np.real(h_b)
         lam, wr = eigh(h_a, h_b)
         return lam, None, wr
     if mode == "biorth":
@@ -221,7 +226,7 @@ def feast(
     nrefresh: int = 3,
     check_contour: int = 3,
     report_residuals: bool = False,
-    reduce_sym: bool = False,
+    reduce_sym: bool | str = False,
     count_probes: int = 0,
     seed=None,
 ) -> FeastResult:
@@ -304,11 +309,26 @@ def feast(
         control
         convergence, and their norm and normalization depend on the
         backend.
-    reduce_sym : bool, optional
-        Reuse factorizations for conjugate node pairs, through
-        :class:`~feast.projector.SymmetryReducedProjector`. Requires
-        ``mode="hermitian"``, a real pencil, a node set symmetric about
-        the real axis, and spans with ``conjugate()``. Defaults to False.
+    reduce_sym : {False, True, "real", "hermitian"}, optional
+        Factorize only one node of each conjugate pair (z, conj z),
+        through :class:`~feast.projector.SymmetryReducedProjector`;
+        the solves at conj z reuse the factorization at z. Works in
+        every mode. Defaults to False.
+
+        The contour's node set must be closed under complex
+        conjugation (checked; nodes on the real axis are allowed and
+        are factorized once each). Weights are not restricted. Circles
+        and ellipses with a real center qualify; for a custom contour,
+        supply symmetric nodes.
+
+        ``"real"`` (or ``True``) requires real A and B and spans with
+        ``conjugate()``. If the span is real (``is_real()``, e.g. from
+        ``NumpySpan.random(..., real=True)``), one solve serves both
+        nodes of a pair, so the solves are halved too; in hermitian
+        mode a real span stays real for a real pencil.
+        ``"hermitian"`` requires A = Aᴴ and B = Bᴴ, complex entries
+        allowed, and uses adjoint solves. The pencil property is not
+        checked; see :class:`~feast.projector.SymmetryReducedProjector`.
     count_probes : int, optional
         Number of random probe vectors for the completeness check;
         defaults to 0, which disables it. After the iteration stops,
@@ -361,8 +381,12 @@ def feast(
     # [S1] validate arguments
     if mode not in _MODES:
         raise ValueError(f"mode must be one of {_MODES}")
-    if reduce_sym and mode != "hermitian":
-        raise ValueError('reduce_sym requires mode="hermitian"')
+    if reduce_sym is True:
+        reduce_sym = "real"
+    if reduce_sym not in (False, *SymmetryReducedProjector.KINDS):
+        raise ValueError(
+            'reduce_sym must be False, True, "real" or "hermitian", '
+            f"got {reduce_sym!r}")
     if not np.isfinite(rank_tol) or not 0 < rank_tol < 1:
         raise ValueError("rank_tol must be finite and in (0, 1)")
     if nrestarts <= 0:
@@ -372,7 +396,8 @@ def feast(
     # [S2] random stream and filter
     rng = np.random.default_rng(seed)
     if reduce_sym:
-        projector = SymmetryReducedProjector(resolvent, contour)
+        projector = SymmetryReducedProjector(resolvent, contour,
+                                             kind=reduce_sym)
     else:
         projector = SpectralProjectorApprox(resolvent, contour)
     biorth = mode == "biorth"

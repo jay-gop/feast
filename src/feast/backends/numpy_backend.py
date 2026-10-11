@@ -33,10 +33,20 @@ class NumpySpan:
     # Constructors #####################################################
 
     @classmethod
-    def random(cls, n: int, m: int, seed=None) -> "NumpySpan":
-        """Span of m random complex vectors (reproducible given seed)."""
+    def random(cls, n: int, m: int, seed=None,
+               real: bool = False) -> "NumpySpan":
+        """Span of m random vectors (reproducible given seed).
+
+        Entries are complex, with real and imaginary parts uniform on
+        [0, 1), or real if ``real=True``. A real span lets
+        ``reduce_sym="real"`` halve the solves as well as the
+        factorizations for real symmetric pencils.
+        """
         rng = np.random.default_rng(seed)
-        return cls(rng.random((n, m)) + 1j * rng.random((n, m)))
+        data = rng.random((n, m))
+        if not real:
+            data = data + 1j * rng.random((n, m))
+        return cls(data.astype(complex))
 
     @classmethod
     def zeros(cls, n: int, m: int) -> "NumpySpan":
@@ -69,6 +79,11 @@ class NumpySpan:
     def conjugate(self) -> None:
         """Complex-conjugate all vectors in place (used by reduce_sym)."""
         self.data = self.data.conj()
+
+    def is_real(self) -> bool:
+        """True if every entry has zero imaginary part (used by
+        reduce_sym="real" to share one solve between mirror nodes)."""
+        return not np.iscomplexobj(self.data) or not self.data.imag.any()
 
     def copy(self) -> "NumpySpan":
         return NumpySpan(self.data.copy())

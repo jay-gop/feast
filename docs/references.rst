@@ -19,6 +19,15 @@ References
    ``NGPolyResolvent`` (Theorem 4 and Algorithm 1 there), and the
    polynomial section of :doc:`algorithm`.
 
+.. [KPT2016] J. Kestyn, E. Polizzi and P. T. P. Tang, "FEAST
+   eigensolver for non-Hermitian problems," *SIAM Journal on Scientific
+   Computing* 38(5):S772–S799, 2016.
+   `doi:10.1137/15M1026572 <https://doi.org/10.1137/15M1026572>`_
+
+   Our scheme of ``mode="biorth"`` (Algorithm B in :doc:`algorithm`),
+   including the rank cut and B-biorthonormalization of the filtered
+   spans, is motivated by this paper.
+
 .. [GGO2020] J. Gopalakrishnan, L. Grubišić and J. Ovall, "Spectral
    discretization errors in filtered subspace iteration," *Mathematics
    of Computation* 89(321):203–228, 2020.

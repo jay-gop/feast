@@ -32,10 +32,18 @@ class NGSpan:
     # Constructors #####################################################
 
     @classmethod
-    def random(cls, fes, m: int, seed=None) -> "NGSpan":
-        """Span of m random vectors, zero at constrained dofs."""
+    def random(cls, fes, m: int, seed=None, real: bool = False) -> "NGSpan":
+        """Span of m random vectors, zero at constrained dofs.
+
+        Entries are complex, or real if ``real=True``. A real span lets
+        ``reduce_sym="real"`` halve the solves as well as the
+        factorizations for real symmetric pencils.
+        """
         s = cls(fes, 0)
         s.append_random(m, np.random.default_rng(seed))
+        if real:
+            for k in range(s.dim):
+                s._mv[k].FV().NumPy().imag[:] = 0
         return s
 
     @classmethod
@@ -115,6 +123,12 @@ class NGSpan:
         """Complex-conjugate all vectors in place (used by reduce_sym)."""
         for k in range(self.dim):
             self._mv[k].FV().NumPy().imag *= -1
+
+    def is_real(self) -> bool:
+        """True if every entry has zero imaginary part (used by
+        reduce_sym="real" to share one solve between mirror nodes)."""
+        return not any(self._mv[k].FV().NumPy().imag.any()
+                       for k in range(self.dim))
 
     def new(self, fes=None, m: int | None = None) -> "NGSpan":
         """A zero span of the same (sub)class — subclasses are preserved

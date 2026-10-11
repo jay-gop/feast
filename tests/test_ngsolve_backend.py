@@ -87,17 +87,35 @@ def test_hermitian_square_eigenvalues_with_degenerate_pair(square):
     assert np.allclose(lam, EXACT, rtol=FE_RTOL)
 
 
-def test_hermitian_reduce_sym(square):
-    """Same eigenvalues with half the factorizations."""
+@pytest.mark.parametrize("reduce_sym", [True, "hermitian"])
+def test_hermitian_reduce_sym(square, reduce_sym):
+    """Same eigenvalues with half the factorizations, by conjugation
+    (real pencil) or by adjoint solves (Hermitian pencil)."""
     fes, A, B = square
     R = NGPencilResolvent(fes, A, B)
     C = Contour.circle(center=40.0, radius=35.0, npts=8)
     res = feast(
         R, C, NGSpan.random(fes, 6, seed=10),
-        mode="hermitian", reduce_sym=True, stop_tol=1e-11, niterations=30,
+        mode="hermitian", reduce_sym=reduce_sym, stop_tol=1e-11,
+        niterations=30,
     )
     assert res.converged
     assert len(R._inv) == 4  # 8 nodes, 4 conjugate pairs
+    assert np.allclose(np.sort(res.eigenvalues.real)[:3], EXACT,
+                       rtol=FE_RTOL)
+
+
+def test_real_span_stays_real_with_reduce_sym(square):
+    """A real starting span stays real, so one solve serves each pair."""
+    fes, A, B = square
+    R = NGPencilResolvent(fes, A, B)
+    C = Contour.circle(center=40.0, radius=35.0, npts=8)
+    y = NGSpan.random(fes, 6, seed=10, real=True)
+    assert y.is_real()
+    res = feast(R, C, y, mode="hermitian", reduce_sym="real",
+                stop_tol=1e-11, niterations=30)
+    assert res.converged
+    assert res.right.is_real()
     assert np.allclose(np.sort(res.eigenvalues.real)[:3], EXACT,
                        rtol=FE_RTOL)
 

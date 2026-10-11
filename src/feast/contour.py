@@ -76,6 +76,13 @@ class Contour:
         kept rather than trimmed platform-dependently. (Eigenvalues ON
         the contour remain a badly-posed input; the margin only makes
         the failure mode deterministic.)
+
+        With a real center the nodes are symmetric about the real axis,
+        as ``reduce_sym`` requires (see
+        :class:`~feast.projector.SymmetryReducedProjector`); with
+        ``rule="trapezoid"`` two of them lie on the axis and are
+        factorized once each. With a non-real center ``reduce_sym``
+        raises ``ValueError``.
         """
         if npts > 1 and npts % 2:
             npts += 1
@@ -128,7 +135,10 @@ class Contour:
         enclosed when q < 1 + boundary_tol. Since q - 1 vanishes
         linearly at the boundary, this is a relative margin on the
         boundary distance, the ellipse analogue of the circle's
-        ``abs(z-c) < r(1 + tol)``."""
+        ``abs(z-c) < r(1 + tol)``.
+
+        As for :meth:`circle`, a real center gives nodes symmetric about
+        the real axis, as ``reduce_sym`` requires."""
         if not 0 < rhoinv < 1:
             raise ValueError("rhoinv must be in (0, 1)")
         if npts > 1 and npts % 2:
@@ -196,6 +206,11 @@ class Contour:
         and at most twice as large when it does. Pass a value explicitly when
         enclosed eigenvalues are known to be much smaller than the
         nodes, for instance a large contour around a few tiny ones.
+
+        To use ``reduce_sym``, the nodes must be closed under complex
+        conjugation (each node's conjugate is also a node; real nodes
+        are allowed). The weights are not restricted. See
+        :class:`~feast.projector.SymmetryReducedProjector`.
         """
         z = np.asarray(z, dtype=complex)
         w = np.asarray(w, dtype=complex)

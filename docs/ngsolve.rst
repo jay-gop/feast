@@ -36,8 +36,14 @@ or ``feast.backends.ngsolve.post.draw(result.right)``.
 Pass ``inverse="umfpack"`` or another available inverse type to the
 resolvent to select a solver. Left filtering requires the inverse's
 conjugate-transpose operation to work correctly. Symmetry reduction
-requires a real pencil as well as a symmetric contour; Hermitian
-matrices with complex entries do not automatically satisfy this condition.
+needs a contour symmetric about the real axis and either real matrices
+(``reduce_sym="real"``) or Hermitian ones, complex entries allowed
+(``reduce_sym="hermitian"``). The Hermitian variant replaces each
+mirror-node solve by a solve with the conjugate transpose of the
+inverse at the other node, so it too needs that operation. With real
+matrices and a real starting span (``NGSpan.random(fes, m,
+real=True)``), ``reduce_sym="real"`` also halves the solves in
+``mode="hermitian"``, since the span then stays real.
 
 Polynomial eigenproblems
 ------------------------------

@@ -8,10 +8,13 @@ by the Span and Gram/Rayleigh matrices supplied by the Resolvent), which are
 reduction results that a distributed backend must make consistent
 on every rank.
 
-Two optional methods extend the protocol: ``conjugate()`` (in place),
-needed for symmetry reduction, and ``dot(other)``, returning the
-Euclidean coefficient inner products ``self^H other`` as a small array,
-needed for the eigenvalue count estimate in :mod:`feast.count`.
+Three optional methods extend the protocol: ``conjugate()`` (in place),
+needed for ``reduce_sym="real"``; ``is_real()``, returning True if all
+entries are real, which lets ``reduce_sym="real"`` use one solve for
+both nodes of a conjugate pair (without it, spans are treated as
+complex); and ``dot(other)``, returning the Euclidean coefficient inner
+products ``self^H other`` as a small array, needed for the eigenvalue
+count estimate in :mod:`feast.count`.
 
 ``NumpySpan`` (in ``feast.backends.numpy_backend``) is the reference
 implementation.

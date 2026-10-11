@@ -12,10 +12,12 @@ the discretization.
 ``dim``, ``copy``, ``rotate``, ``scale``, ``remove``, ``append_random``, and
 ``qr``.
 Mutating methods operate in place. ``rotate(V)`` replaces Y with YV,
-including when V has fewer columns. Symmetry reduction also requires
-an in-place ``conjugate`` method, and the eigenvalue count estimate a
-``dot(other)`` method returning the Euclidean coefficient inner products
-``Yᴴ X`` as a small array.
+including when V has fewer columns. Symmetry reduction for real pencils
+(``reduce_sym="real"``) also requires an in-place ``conjugate`` method,
+and uses an optional ``is_real`` method to halve the solves for real
+spans. The eigenvalue count estimate requires a ``dot(other)`` method
+returning the Euclidean coefficient inner products ``Yᴴ X`` as a small
+array.
 
 ``qr()`` replaces Y by orthonormal columns Q and returns a small factor R
 such that Y = Q R up to roundoff. R need not be triangular: a backend may
