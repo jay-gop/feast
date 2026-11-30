@@ -58,8 +58,8 @@ See [getting started](docs/getting_started.rst), the runnable
 [demos](demos/),
 [NGSolve usage](docs/ngsolve.rst), and
 [backend contracts](docs/architecture.rst).
-Read the [current limitations](docs/limitations.rst) before relying on
-convergence flags, contour membership, or returned span dimensions.
+Read the [current limitations](docs/limitations.rst).
+
 
 ## Build the documentation
 

@@ -3,20 +3,30 @@ Limitations
 
 These limitations remain open in the current development version.
 
-* **Convergence is not a completeness certificate.** It is judged by the
-  distance between successive in-contour eigenvalue sets alone. It does
-  not certify that every enclosed eigenvalue was found, nor residual
-  accuracy. Inspect residuals (their norms are backend-specific) and
-  choose a starting span larger than the expected eigenvalue count.
+* **Convergence does not enforce residual accuracy.** The convergence
+  flag measures stability of successive in-contour eigenvalue sets.
+  Applications can impose an additional acceptance criterion by
+  evaluating
+  ``resolvent.residual(result.eigenvalues, result.right, result.left)``
+  and requiring appropriately normalized residuals to meet a chosen
+  tolerance. This requires a backend that implements ``residual``;
+  residual definitions and scaling depend on the backend. Setting
+  ``report_residuals=True`` records diagnostics but does not make
+  residuals part of the stopping criterion.
+* **Small residuals do not certify completeness.** Even accurate
+  returned eigenpairs do not establish that every eigenvalue inside
+  the contour was found. Choose a starting span larger than the
+  expected eigenvalue count.
   Passing ``count_probes`` (for example 16) to :func:`~feast.driver.feast`
   adds a stochastic completeness check. It estimates the *unexplained
   weight*: the sum of the contour's filter values f(λ) over every
   eigenvalue not returned, where f is about 1 well inside the contour
-  and near 0 far outside. Near 0 means nothing was missed; about 1 per
-  eigenvalue means missed eigenvalues. FEAST warns when the value
+  and near 0 far outside. A value near 0 is evidence that little filter
+  weight remains unexplained; about 1 per eigenvalue suggests missed
+  eigenvalues well inside the contour. FEAST warns when the value
   exceeds both 1/4 and three standard errors. The check is statistical,
   so a missed eigenvalue can go undetected (more probes make that less
-  likely), and an eigenvalue just outside the contour also triggers it.
+  likely), and an eigenvalue just outside the contour can also trigger it.
   It is a stochastic trace estimate [Hut1989]_, [DPS2016]_; see
   :mod:`feast.count` for definitions.
 * **Rank tolerances require judgment.** Hermitian and right-only modes
