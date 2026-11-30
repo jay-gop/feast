@@ -108,6 +108,16 @@ vectors.
 .. literalinclude:: ../demos/core/09_polynomial.py
    :language: python
 
+Writing your own resolvent
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The six methods of the :class:`~feast.projector.Resolvent` protocol,
+implemented for a matrix-free periodic Laplacian whose shifted solves
+are divisions in Fourier space.
+
+.. literalinclude:: ../demos/core/10_custom_resolvent.py
+   :language: python
+
 NGSolve
 -------------
 
@@ -118,4 +128,38 @@ A finite element pencil on the unit square, including a degenerate
 eigenvalue pair.
 
 .. literalinclude:: ../demos/ngsolve/01_dirichlet_square.py
+   :language: python
+
+Quadratic eigenproblem
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Damped vibrations of a membrane, ``(K + λ C + λ² M) x = 0``, with
+``NGPolyResolvent``: the NGSolve counterpart of the core polynomial
+demo, using the companion linearization of [GPV2022]_.
+The example multiplies the entire equation by -1 and supplies
+``[-K, -C, -M]``, so the companion matrix ``BB = diag(I, M)`` is
+positive definite on the free degrees of freedom. The eigenvalues and
+physical eigenvectors are unchanged; the companion pencil remains
+generally non-Hermitian and is solved with ``mode="biorth"``.
+
+.. literalinclude:: ../demos/ngsolve/02_polynomial.py
+   :language: python
+
+Symmetry reduction
+^^^^^^^^^^^^^^^^^^^^^^
+
+``reduce_sym="real"`` with a real starting span for the Dirichlet
+Laplacian, and ``reduce_sym="hermitian"`` for a magnetic Laplacian
+whose matrix is complex Hermitian.
+
+.. literalinclude:: ../demos/ngsolve/03_symmetry.py
+   :language: python
+
+Your own shifted solves
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``NGCallbackResolvent`` with a factory that assembles and inverts the
+shifted bilinear form at each quadrature node.
+
+.. literalinclude:: ../demos/ngsolve/04_callback.py
    :language: python

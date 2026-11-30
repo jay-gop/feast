@@ -16,7 +16,11 @@ suite (`tests/test_demos.py`).
 | `core/07_symmetry.py` | `reduce_sym="real"` and `"hermitian"` halve the factorizations | numpy, scipy |
 | `core/08_zoom.py` | Splitting one contour into one per eigenvalue group | numpy, scipy |
 | `core/09_polynomial.py` | Quadratic eigenproblem with `MatrixPolyResolvent` | numpy, scipy |
+| `core/10_custom_resolvent.py` | Your own resolvent: a matrix-free periodic Laplacian via FFT | numpy, scipy |
 | `ngsolve/01_dirichlet_square.py` | Finite element pencil, degenerate eigenvalues | ngsolve |
+| `ngsolve/02_polynomial.py` | Quadratic eigenproblem with `NGPolyResolvent` | ngsolve |
+| `ngsolve/03_symmetry.py` | `reduce_sym="real"` with a real span, `"hermitian"` for a complex Hermitian matrix | ngsolve |
+| `ngsolve/04_callback.py` | `NGCallbackResolvent`: your own shifted assembly and solves | ngsolve |
 
 Run one from the repository root, e.g. `python demos/core/01_quickstart.py`,
 or all of them with `python -m pytest tests/test_demos.py`.

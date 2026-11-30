@@ -22,7 +22,17 @@ The sign convention is ``z BB - AA``. Thus ``apply`` returns
 The latter filters generalized left eigenvectors; when BB is Hermitian
 positive definite, it is also the BB-inner-product adjoint of ``apply``.
 
--A[d] must be Hermitian and generate a (semi-)inner product.
+The companion matrix BB = diag(I, ..., I, -A[d]) defines an inner
+product when -A[d] is Hermitian positive definite on the free dofs,
+or a semi-inner product when it is Hermitian positive semidefinite.
+However, even when BB is positive definite, AA is generally non-Hermitian.
+Use ``mode="biorth"`` or ``mode="right"`` for the companion pencil,
+since positivity of BB alone does not justify ``mode="hermitian"``.
+Neither mode requires A[d] to be Hermitian or -A[d] to be positive
+semidefinite, only that the shifted polynomial matrices must be
+invertible on the free dofs at the quadrature nodes, and the reduced
+eigenproblem must remain well posed.
+
 """
 
 from __future__ import annotations
@@ -44,9 +54,8 @@ def component(span: NGSpan, fes, j: int) -> NGSpan:
     n = fes.ndof
     out = span.new(fes=fes)
     for k in range(span.dim):
-        out._mv[k].FV().NumPy()[:] = (
-            span._mv[k].FV().NumPy()[j * n:(j + 1) * n]
-        )
+        out._mv[k].FV().NumPy()[:] = (span._mv[k].FV().NumPy()[j * n:(j + 1) *
+                                                               n])
     return out
 
 
@@ -63,7 +72,9 @@ class NGPolyResolvent:
     coefs : list of NGSolve matrices
         Assembled coefficients [A0, A1, ..., Ad], for example
         ``[a0.mat, a1.mat, a2.mat]``, all on the same fes.
-        Requires d = len(coefs) - 1 >= 2 and -A[d] Hermitian.
+        Requires d = len(coefs) - 1 >= 2. The leading coefficient may
+        be singular, indefinite, or non-Hermitian; see the module's
+        conditions on shifted solves and the reduced eigenproblem.
     fes : ngsolve.FESpace
         The short finite element space the coefficients act on.
     inverse : str or None, optional
@@ -81,8 +92,7 @@ class NGPolyResolvent:
         if self.degree < 2:
             raise ValueError(
                 "Not a polynomial eigenproblem: need degree >= 2, "
-                f"got {self.degree}"
-            )
+                f"got {self.degree}")
         self.fes = fes
         self.inverse = inverse
         self.product_fes = ng.FESpace([fes] * self.degree)
@@ -120,9 +130,8 @@ class NGPolyResolvent:
         if z not in self._inv:
             log.info("NGPolyResolvent: factorizing A(z) at z = %s", z)
             with ng.TaskManager():
-                self._inv[z] = self.pol(z).Inverse(
-                    self.fes.FreeDofs(), inverse=self.inverse
-                )
+                self._inv[z] = self.pol(z).Inverse(self.fes.FreeDofs(),
+                                                   inverse=self.inverse)
         return self._inv[z]
 
     # Block-vector helpers (long = d*ndof BaseVector) ##################
@@ -153,14 +162,14 @@ class NGPolyResolvent:
         sumouter.FV().NumPy()[:] = 0.0
 
         for k in range(1, d):
-            suminner.data = complex(z ** (k - 1)) * ys[0]
+            suminner.data = complex(z**(k - 1)) * ys[0]
             for j in range(1, k):
-                suminner.data += complex(z ** (k - 1 - j)) * ys[j]
+                suminner.data += complex(z**(k - 1 - j)) * ys[j]
             sumouter.data += self.coefs[k] * suminner
 
-        suminner.data = complex(z ** (d - 1)) * ys[0]
+        suminner.data = complex(z**(d - 1)) * ys[0]
         for j in range(1, d - 1):
-            suminner.data += complex(z ** (d - 1 - j)) * ys[j]
+            suminner.data += complex(z**(d - 1 - j)) * ys[j]
         sumouter.data += self.coefs[d] * suminner - ys[d - 1]
 
         Rys[0].data = self._factorization(z) * sumouter
