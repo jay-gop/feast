@@ -102,6 +102,35 @@ def test_count_with_symmetry_reduction():
     assert abs(result.count_estimate.unexplained) < 0.01
 
 
+def test_singular_control_variate_preserves_successful_result(caplog):
+    B = np.array([[0.0, 1.0], [1.0, 0.0]])
+    A = B @ np.diag([1.0, 3.0])
+    contour = Contour.circle(1.0, 0.4)
+    runs = []
+    with caplog.at_level(logging.WARNING, logger="feast.count"):
+        for probes in (0, 16):
+            runs.append(feast(
+                MatrixResolvent(A, B), contour, NumpySpan(np.eye(2)),
+                mode="right", count_probes=probes, seed=1,
+                niterations=2, check_contour=0,
+            ))
+
+    plain, checked = runs
+    assert plain.converged and checked.converged
+    assert np.allclose(checked.eigenvalues, [1.0])
+    assert np.array_equal(plain.eigenvalues, checked.eigenvalues)
+    assert np.array_equal(plain.right.data, checked.right.data)
+    assert plain.iterations == checked.iterations
+    est = checked.count_estimate
+    assert np.isfinite(est.unexplained)
+    assert np.isclose(est.found_weight,
+                      contour.filter(checked.eigenvalues).real.sum())
+    assert np.isclose(est.unexplained, est.estimate - est.found_weight)
+    assert np.isclose(est.unexplained_stderr, est.stderr)
+    assert est.unexplained_stderr > 0
+    assert "Singular control-variate Gram matrix" in caplog.text
+
+
 def test_input_validation():
     R = MatrixResolvent(np.eye(3))
     contour = Contour.circle(0.0, 2.0, npts=4)

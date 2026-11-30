@@ -89,6 +89,11 @@ eigenvalue stands out against very little noise. Subtracting a known
 part before applying Hutchinson's estimator is the same idea as the
 deflation step of Hutch++ [MMMW2021]_.
 
+If G is singular, the control variate is unavailable. The estimate falls
+back to the total filter weight minus the supplied eigenvalues' weight,
+with the same standard error as the total estimate. This remains
+unbiased but loses the control variate's variance reduction.
+
 The estimate costs one projector application to ``nprobes`` vectors,
 reusing any factorizations the resolvent has cached. It requires spans
 with a ``dot`` method returning Euclidean coefficient inner products
@@ -299,10 +304,20 @@ def estimate_eigenvalue_count(
         if len(lam):
             yl = right if left is None else left
             g = resolvent.gram(yl, right)               # Yl^H B X
-            coef = np.linalg.solve(g, resolvent.gram(yl, d))
-            px_d = right.copy()                         # P_X d =
-            px_d.rotate(contour.filter(lam)[:, None] * coef)  # X F G^-1 ..
-            diff = samples - np.diagonal(d.dot(px_d)) / _PROBE_COVARIANCE
+            rhs = resolvent.gram(yl, d)
+            try:
+                coef = np.linalg.solve(g, rhs)
+            except np.linalg.LinAlgError:
+                log.warning(
+                    "Singular control-variate Gram matrix; using the "
+                    "total trace estimate minus the known filter weight"
+                )
+                diff = samples - found
+            else:
+                px_d = right.copy()
+                px_d.rotate(contour.filter(lam)[:, None] * coef)
+                diff = (samples
+                        - np.diagonal(d.dot(px_d)) / _PROBE_COVARIANCE)
         unexplained, unexplained_stderr = _mean_and_stderr(diff)
 
     result = EigenvalueCountEstimate(
