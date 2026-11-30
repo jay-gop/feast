@@ -13,9 +13,14 @@ from feast import Contour, feast  # noqa: E402
 from feast.backends.ngsolve import (  # noqa: E402
     NGCallbackResolvent,
     NGPencilResolvent,
+    NGPolyResolvent,
     NGSpan,
 )
-from feast.projector import Resolvent  # noqa: E402
+from feast.projector import (  # noqa: E402
+    Resolvent,
+    SpectralProjectorApprox,
+    SymmetryReducedProjector,
+)
 from feast.span import Span  # noqa: E402
 
 pytestmark = pytest.mark.ngsolve
@@ -71,6 +76,86 @@ def test_ngspan_protocol_and_algebra(square):
 def test_pencil_resolvent_protocol(square):
     fes, A, B = square
     assert isinstance(NGPencilResolvent(fes, A, B), Resolvent)
+
+
+@pytest.fixture(params=["pencil", "polynomial", "callback"])
+def empty_start_problem(square, request):
+    fes, A, B = square
+    pencil = NGPencilResolvent(fes, A, B)
+    if request.param == "polynomial":
+        zero = B.CreateMatrix()
+        zero.AsVector().data = 0.0 * B.AsVector()
+        negb = (-1.0 * B).CreateSparseMatrix()
+        resolvent = NGPolyResolvent([A, zero, negb], fes)
+        return (resolvent, resolvent.product_fes,
+                Contour.circle(4.4, 1.5), np.sqrt(2 * PI2))
+    if request.param == "callback":
+        class ShiftedSolve:
+            def __init__(self, z):
+                self.z = z
+
+            def act(self, x, out):
+                assert x.dim > 0
+                out._mv[:] = pencil.apply(self.z, x)._mv
+
+            def adj(self, x, out):
+                assert x.dim > 0
+                out._mv[:] = pencil.apply_adj(self.z, x)._mv
+
+            def rayleigh_nsa(self, yl, yr, qAq=True):
+                if qAq is None:
+                    return None, pencil.gram(yl, yr)
+                return pencil.rayleigh(yl, yr)
+
+        resolvent = NGCallbackResolvent(ShiftedSolve)
+    else:
+        resolvent = pencil
+    return resolvent, fes, Contour.circle(20.0, 10.0), 2 * PI2
+
+
+@pytest.mark.parametrize("reduce_sym", [False, "real"])
+def test_empty_resolvent_and_projector(empty_start_problem, reduce_sym):
+    resolvent, fes, contour, _ = empty_start_problem
+    x = NGSpan(fes, 0)
+    if reduce_sym:
+        projector = SymmetryReducedProjector(resolvent, contour)
+    else:
+        projector = SpectralProjectorApprox(resolvent, contour)
+    for method in ("apply", "apply_adj"):
+        out = getattr(resolvent, method)(contour.z[0], x)
+        assert out is not x and out.fes is fes
+        assert out.to_numpy().shape == (fes.ndof, 0)
+        resolvent.axpy(out, 1.0j, x)
+        filtered = getattr(projector, method)(x)
+        assert filtered is not x and filtered.fes is fes
+        assert filtered.to_numpy().shape == (fes.ndof, 0)
+    assert x.dim == 0
+    cache = (resolvent._cache if isinstance(resolvent, NGCallbackResolvent)
+             else resolvent._inv)
+    assert not cache
+
+
+@pytest.mark.parametrize("mode", ["right", "biorth"])
+@pytest.mark.parametrize("nrefresh", [0, 1])
+def test_empty_start_refresh(empty_start_problem, mode, nrefresh):
+    resolvent, fes, contour, expected = empty_start_problem
+    x = NGSpan(fes, 0)
+    result = feast(resolvent, contour, x, mode=mode, nrefresh=nrefresh,
+                   expected_dim=1, niterations=30, seed=1)
+    assert x.dim == 0
+    assert result.right.dim == len(result.eigenvalues)
+    if mode == "biorth":
+        assert result.left.dim == result.right.dim
+    else:
+        assert result.left is None
+    if nrefresh:
+        assert result.converged
+        assert len(result.eigenvalues) == 1
+        assert np.allclose(result.eigenvalues, [expected], rtol=FE_RTOL)
+    else:
+        assert not result.converged
+        assert result.iterations == 1
+        assert result.right.dim == 0
 
 
 def test_hermitian_square_eigenvalues_with_degenerate_pair(square):

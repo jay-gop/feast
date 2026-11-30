@@ -78,8 +78,10 @@ class NGPencilResolvent:
     # Resolvent protocol ###############################################
 
     def apply(self, z: complex, x: NGSpan) -> NGSpan:
-        rinv = self._factorization(z)
         out = x.new()
+        if x.dim == 0:
+            return out
+        rinv = self._factorization(z)
         with ng.TaskManager():
             bx = ng.MultiVector(x._gf.vec, x.dim)
             bx[:] = self.B * x._mv
@@ -95,8 +97,10 @@ class NGPencilResolvent:
         only correct when B is Hermitian; with PML, B is only complex
         symmetric.
         """
-        rinv = self._factorization(z)
         out = x.new()
+        if x.dim == 0:
+            return out
+        rinv = self._factorization(z)
         with ng.TaskManager():
             bx = ng.MultiVector(x._gf.vec, x.dim)
             bx[:] = self.B.H * x._mv
@@ -108,6 +112,8 @@ class NGPencilResolvent:
         return x.new()
 
     def axpy(self, y: NGSpan, a: complex, x: NGSpan) -> None:
+        if x.dim == y.dim == 0:
+            return
         y._mv[:] += complex(a) * x._mv
 
     def rayleigh(self, yl: NGSpan, yr: NGSpan):
@@ -174,7 +180,9 @@ class NGCallbackResolvent:
     enabled; it returns one diagnostic value per eigenvalue. The wrapper
     does not pass workspace arguments, so callbacks must allocate their
     own scratch storage or provide defaults. ``rayleigh`` and ``gram``
-    become available after the first resolvent application.
+    become available after the first nonempty resolvent application.
+    Empty inputs return empty spans without calling the factory or
+    its solve methods.
     """
 
     def __init__(self, make):
@@ -192,7 +200,7 @@ class NGCallbackResolvent:
         if not self._cache:
             raise RuntimeError(
                 "No resolvent constructed yet; rayleigh/gram are only "
-                "available after the projector has been applied once."
+                "available after a nonempty resolvent application."
             )
         return next(iter(self._cache.values()))
 
@@ -200,11 +208,15 @@ class NGCallbackResolvent:
 
     def apply(self, z: complex, x: NGSpan) -> NGSpan:
         out = x.new()
+        if x.dim == 0:
+            return out
         self._resolvent(z).act(x, out)
         return out
 
     def apply_adj(self, z: complex, x: NGSpan) -> NGSpan:
         out = x.new()
+        if x.dim == 0:
+            return out
         self._resolvent(z).adj(x, out)
         return out
 
@@ -212,6 +224,8 @@ class NGCallbackResolvent:
         return x.new()
 
     def axpy(self, y: NGSpan, a: complex, x: NGSpan) -> None:
+        if x.dim == y.dim == 0:
+            return
         y._mv[:] += complex(a) * x._mv
 
     def rayleigh(self, yl: NGSpan, yr: NGSpan):

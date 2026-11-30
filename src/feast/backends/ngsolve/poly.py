@@ -208,6 +208,8 @@ class NGPolyResolvent:
     def apply(self, z: complex, x: NGSpan) -> NGSpan:
         """(z BB − AA)⁻¹ BB x on the companion space."""
         out = x.new()
+        if x.dim == 0:
+            return out
         bbx = x._gf.vec.CreateVector()
         with ng.TaskManager():
             for k in range(x.dim):
@@ -218,6 +220,8 @@ class NGPolyResolvent:
     def apply_adj(self, z: complex, x: NGSpan) -> NGSpan:
         """Return (z BB − AA)⁻ᴴ BBᴴ x for generalized left filtering."""
         out = x.new()
+        if x.dim == 0:
+            return out
         bbx = x._gf.vec.CreateVector()
         with ng.TaskManager():
             for k in range(x.dim):
@@ -230,6 +234,8 @@ class NGPolyResolvent:
         return x.new()
 
     def axpy(self, y: NGSpan, a: complex, x: NGSpan) -> None:
+        if x.dim == y.dim == 0:
+            return
         y._mv[:] += complex(a) * x._mv
 
     def rayleigh(self, yl: NGSpan, yr: NGSpan):
