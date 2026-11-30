@@ -223,6 +223,7 @@ class NGPolyResolvent:
             for k in range(x.dim):
                 self._apply_bb(x._mv[k], bbx, adjoint=True)
                 self._shiftedinvadj(z, bbx, out._mv[k])
+        out.zero_constrained()
         return out
 
     def new_like(self, x: NGSpan) -> NGSpan:

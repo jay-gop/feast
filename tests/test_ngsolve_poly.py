@@ -8,6 +8,8 @@ picks out the positive square roots.
 
 import numpy as np
 import pytest
+from scipy.sparse import block_diag, bmat, csc_matrix, eye
+from scipy.sparse.linalg import splu
 
 ng = pytest.importorskip("ngsolve")
 netgen = pytest.importorskip("netgen")
@@ -56,6 +58,42 @@ def test_degree_one_rejected(poly_resolvent):
     fes, R = poly_resolvent
     with pytest.raises(ValueError):
         NGPolyResolvent(R.coefs[:2], fes)
+
+
+@pytest.mark.parametrize("degree", [2, 3])
+def test_adjoint_matches_restricted_companion(poly_resolvent, degree):
+    fes, base = poly_resolvent
+    coefs = [base.coefs[0]] + [base.coefs[1]] * (degree - 1)
+    coefs.append(base.coefs[-1])
+    R = NGPolyResolvent(coefs, fes)
+    x = R.random_span(2, seed=1)
+    original = x.to_numpy()
+    z = 4.0 + 1.0j
+
+    free = np.array(fes.FreeDofs())
+    restricted = []
+    for a in coefs:
+        rows, cols, values = a.COO()
+        matrix = csc_matrix((values, (rows, cols)),
+                            shape=(fes.ndof, fes.ndof))
+        restricted.append(matrix[free][:, free])
+    identity = eye(free.sum(), format="csc")
+    blocks = [[None] * degree for _ in range(degree)]
+    for k in range(degree - 1):
+        blocks[k][k + 1] = identity
+    blocks[-1] = restricted[:-1]
+    aa = bmat(blocks, format="csc")
+    bb = block_diag([identity] * (degree - 1) + [-restricted[-1]],
+                    format="csc")
+    companion_free = np.array(R.product_fes.FreeDofs())
+    rhs = bb.conj().T @ original[companion_free]
+    expected = splu(z * bb - aa).solve(rhs, trans="H")
+
+    actual = R.apply_adj(z, x).to_numpy()
+    assert np.array_equal(x.to_numpy(), original)
+    assert np.allclose(actual[companion_free], expected,
+                       rtol=1e-10, atol=1e-11)
+    assert np.all(actual[~companion_free] == 0)
 
 
 def test_quadratic_eigenvalues(poly_resolvent):
