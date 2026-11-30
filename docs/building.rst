@@ -87,7 +87,7 @@ GitHub Actions runs two workflows from ``.github/workflows``:
   demos, with NGSolve installed from PyPI.
 * ``docs.yml`` builds the documentation with the command above on every
   push and pull request. On pushes to ``main`` it publishes the HTML to
-  GitHub Pages at https://jayggg.github.io/feast/.
+  GitHub Pages at https://jay-gop.github.io/feast/.
 
 Publishing requires a one-time repository setting: Settings → Pages →
 Build and deployment → Source: GitHub Actions.

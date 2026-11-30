@@ -21,12 +21,12 @@ exclude_patterns = ["_build"]
 html_theme = "alabaster"
 html_theme_options = {
     "description": "Contour-integral eigensolvers",
-    "github_user": "jayggg",
+    "github_user": "jay-gop",
     "github_repo": "feast",
     "github_button": True,
     "github_type": "star",
     "extra_nav_links": {
-        "Source code on GitHub": "https://github.com/jayggg/feast",
-        "Report an issue": "https://github.com/jayggg/feast/issues",
+        "Source code on GitHub": "https://github.com/jay-gop/feast",
+        "Report an issue": "https://github.com/jay-gop/feast/issues",
     },
 }

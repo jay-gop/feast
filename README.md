@@ -2,7 +2,7 @@
 
 FEAST contour-integral eigensolver for selected eigenvalues and eigenspaces
 of matrix pencils. Import name: `feast`. Distribution name: `feast-eig`.
-Documentation: https://jayggg.github.io/feast/
+Documentation: https://jay-gop.github.io/feast/
 
 The package separates three concepts:
 
